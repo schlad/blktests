@@ -27,8 +27,14 @@ run_nullblk_dd() {
 }
 
 free_memory() {
-	sed -n -e 's/^MemFree:[[:blank:]]*\([0-9]*\)[[:blank:]]*kB$/\1/p' \
-		/proc/meminfo
+	local mem_free pcp_pages page_kb
+
+	mem_free=$(sed -n -e 's/^MemFree:[[:blank:]]*\([0-9]*\)[[:blank:]]*kB$/\1/p' \
+		/proc/meminfo)
+	pcp_pages=$(awk '$1 == "count:" { sum += $2 } END { print sum + 0 }' \
+		/proc/zoneinfo)
+	page_kb=$(($(_get_page_size) / 1024))
+	echo $((mem_free + pcp_pages * page_kb))
 }
 
 test() {
